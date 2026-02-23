@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pro AI Game Builder (API Integrated)</title>
+    <style>
+        body { margin: 0; background: #1a1a1a; color: white; font-family: 'Segoe UI', sans-serif; display: flex; }
+        #sidebar { width: 260px; background: #252525; padding: 15px; display: flex; flex-direction: column; gap: 12px; border-right: 2px solid #333; height: 100vh; overflow-y: auto; }
+        canvas { background: #111; cursor: crosshair; flex-grow: 1; }
+        
+        /* UI Elements */
+        .section-title { font-size: 14px; color: #888; text-transform: uppercase; margin-top: 10px; }
+        input, select { background: #333; border: 1px solid #444; color: white; padding: 8px; border-radius: 4px; }
+        button { padding: 10px; cursor: pointer; border: none; background: #444; color: white; font-weight: bold; border-radius: 4px; transition: 0.3s; }
+        button:hover { background: #666; }
+        .btn-play { background: #27ae60 !important; }
+        .btn-ai { background: #8e44ad !important; }
+        .active { border: 2px solid #00d2ff !important; background: #333; }
+        
+        /* Settings Overlay */
+        #settings-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #2c3e50; padding: 20px; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.5); z-index: 100; width: 300px; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h2>Game Builder</h2>
+    
+    <div class="section-title">AI Settings</div>
+    <button onclick="toggleSettings()">⚙️ Configure API</button>
+    
+    <div class="section-title">Tools</div>
+    <button onclick="setTool('wall')" id="btn-wall" class="active">Block Wall</button>
+    <button onclick="setTool('npc')" id="btn-npc">Victim AI</button>
+    <button onclick="setTool('player')" id="btn-player">Killer (Start)</button>
+    
+    <div class="section-title">AI Generator</div>
+    <input type="text" id="ai-prompt" placeholder="Ex: Create a maze with 5 victims">
+    <button class="btn-ai" onclick="generateWithAI()">✨ Generate Level</button>
+    
+    <hr style="width:100%; border:0.5px solid #444">
+    <button class="btn-play" onclick="togglePlay()" id="play-btn">▶ PLAY MODE</button>
+    <button onclick="clearMap()">🗑️ Reset All</button>
+</div>
+
+<div id="settings-modal">
+    <h3>API Configuration</h3>
+    <label>Model ID:</label><br>
+    <input type="text" id="model-id" placeholder="gpt-4 / gemini-pro" style="width:90%"><br><br>
+    <label>API Key:</label><br>
+    <input type="password" id="api-key" placeholder="sk-..." style="width:90%"><br><br>
+    <button onclick="toggleSettings()" style="background:#e74c3c">Save & Close</button>
+</div>
+
+<canvas id="gameCanvas" width="1000" height="800"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let currentTool = 'wall';
+    let isPlaying = false;
+    let walls = [];
+    let npcs = [];
+    let player = { x: 50, y: 50 };
+
+    // Tool Selection
+    function setTool(tool) {
+        currentTool = tool;
+        document.querySelectorAll('#sidebar button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + tool).classList.add('active');
+    }
+
+    function toggleSettings() {
+        const modal = document.getElementById('settings-modal');
+        modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // AI Generation Logic (MOCK API CALL)
+    async function generateWithAI() {
+        const apiKey = document.getElementById('api-key').value;
+        const modelId = document.getElementById('model-id').value;
+        const prompt = document.getElementById('ai-prompt').value;
+
+        if(!apiKey) { alert("Bhai, pehle API Key toh daal!"); return; }
+
+        console.log(`Connecting to ${modelId}...`);
+        // Yahan tu fetch() use karke real API call kar sakta hai.
+        // Filhal, main ek auto-generator simulate kar raha hoon:
+        alert("AI is building your Happy Hills level...");
+        
+        for(let i=0; i<10; i++) {
+            walls.push({x: Math.random()*800, y: Math.random()*600, w:20, h:20});
+            if(i < 3) npcs.push({x: Math.random()*800, y: Math.random()*600});
+        }
+    }
+
+    // Build Interaction
+    canvas.addEventListener('mousedown', (e) => {
+        if (isPlaying) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.round((e.clientX - rect.left)/20)*20;
+        const y = Math.round((e.clientY - rect.top)/20)*20;
+
+        if (currentTool === 'wall') walls.push({x, y, w: 20, h: 20});
+        if (currentTool === 'npc') npcs.push({x, y});
+        if (currentTool === 'player') { player.x = x; player.y = y; }
+    });
+
+    function togglePlay() {
+        isPlaying = !isPlaying;
+        document.getElementById('play-btn').innerText = isPlaying ? "⏹ STOP" : "▶ PLAY MODE";
+        document.getElementById('play-btn').style.background = isPlaying ? "#e67e22" : "#27ae60";
+    }
+
+    function clearMap() { walls = []; npcs = []; }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw Grid
+        ctx.strokeStyle = "#222";
+        for(let i=0; i<canvas.width; i+=20) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
+        for(let j=0; j<canvas.height; j+=20) { ctx.beginPath(); ctx.moveTo(0,j); ctx.lineTo(canvas.width,j); ctx.stroke(); }
+
+        // Draw Walls
+        ctx.fillStyle = "#555";
+        walls.forEach(w => ctx.fillRect(w.x, w.y, w.w, w.h));
+
+        // Draw NPCs
+        npcs.forEach(n => {
+            ctx.fillStyle = "white";
+            ctx.fillRect(n.x+2, n.y+2, 16, 16);
+            if(isPlaying) {
+                // Simple AI: Move away if player is close
+                let d = Math.hypot(n.x - player.x, n.y - player.y);
+                if(d < 80) { n.x += (n.x-player.x)/10; n.y += (n.y-player.y)/10; }
+            }
+        });
+
+        // Draw Player
+        ctx.fillStyle = "#ff4757";
+        ctx.shadowBlur = 10; ctx.shadowColor = "red";
+        ctx.beginPath(); ctx.arc(player.x+10, player.y+10, 8, 0, Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 0;
+
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+  </html>
+  
